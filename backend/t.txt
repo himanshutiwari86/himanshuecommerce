@@ -1,0 +1,127 @@
+{
+  
+  "name": "Classic Cotton T-Shirt",
+  "description": "A premium cotton t-shirt with a soft touch, breathable fabric, and durable stitching.",
+  "price": 999,
+  "discountPrice": 799,
+  "countInStock": 120,
+  "sku": "TSHIRT-CLSC-001",
+  "category": "Apparel",
+  "brand": "UrbanWear",
+  "sizes": ["S", "M", "L", "XL"],
+  "colors": ["Black", "White", "Navy Blue"],
+  "collections": "Summer 2025",
+  "material": "100% Cotton",
+  "gender": "Unisex",
+  "images": [
+    {
+      "url": "https://example.com/images/tshirt1.jpg",
+      "altText": "Black cotton t-shirt front view"
+    },
+    {
+      "url": "https://example.com/images/tshirt2.jpg",
+      "altText": "Black cotton t-shirt back view"
+    }
+  ],
+  "isFeatured": true,
+  "isPublished": true,
+  "rating": 4.5,
+  "numReviews": 128,
+  "tags": ["t-shirt", "cotton", "casual wear", "summer collection"],
+  
+  "metaTitle": "Classic Cotton T-Shirt for Men & Women | UrbanWear",
+  "metaDescription": "Shop premium quality unisex cotton t-shirts at affordable prices. Perfect for casual and summer wear.",
+  "mataKeywords": "cotton t-shirt, casual wear, urbanwear, unisex clothing",
+  "dimensions": {
+    "length": 35,
+    "width": 28,
+    "height": 2
+  },
+  "weight": 250
+   
+}
+
+
+
+
+router.get("/", async (req,res)=>{
+    try{
+        const {collection, size,color,gender,minPrice,maxPrice,sortBy,search,category,material,brand,limit}=req.query
+         let query={}
+     // filter logic
+     if(collection && collection.toLocaleLowerCase() !=="all"){
+        query.collections=collection;
+     }
+     if(category && category.toLocaleLowerCase() !=="all"){
+        query.category=category;
+     }
+      if(material){
+        query.material={$in: material.split(",")}
+
+      }
+      if(brand){
+        query.brand={$in: brand.split(",")}
+
+      }
+      if(size){
+        query.sizes={$in: size.split(",")}
+
+      }
+      if(color){
+        query.colors={$in: [color]}
+
+      }
+      if(gender){
+        query.gender=gender
+
+      }
+      if(minPrice || maxPrice){
+        query.price={}
+        if(minPrice) query.price.gte=Number(minPrice);
+        if(maxPrice) query.price.lte=Number(maxPrice)
+
+
+      }
+      if(search){
+        query.$or=[{name:{ $regex:search,$option:"i"}},
+            {description:{ $regex:search,$option:"i"}}
+        ]
+      };
+      let sort ={};
+
+      //sort Logic
+      if(sortBy){
+        switch (sortBy){
+            case "priceAsc":
+                sort ={ price:1};
+                break;
+            case "priceDesc":
+                sort ={price :-1}
+                break
+            case "populareity":
+                sort ={ rating :-1}
+                default:
+                    break;        
+        }
+      }
+
+      //Fetch products and aply sorting and limit 
+      let products = await Product.find(query)
+      .sort (sort)
+      .limit(Number(limit) || 0)
+      res.json(products)
+
+
+
+
+     
+
+    } catch(error){
+        console.error(error)
+        res.status(500).send("server Error 1")
+
+    }
+})
+
+
+
